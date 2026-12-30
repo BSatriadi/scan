@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan SIAK-BUSSET</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+body{margin:0;min-height:100vh;background:#0B1220;color:#fff;font-family:system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;justify-content:space-between}
+#kamera{width:100%;max-width:420px;margin:auto;border-radius:24px;overflow:hidden}
+.bawah{background:#fff;border-radius:28px 28px 0 0;padding:20px}
+button{width:100%;max-width:420px;padding:14px;border-radius:99px;border:1px solid #cbd5e1;background:#fff;font:600 15px system-ui}
+</style></head><body>
+<p id="info">QR, barcode, atau kode tag</p>
+<div id="kamera"></div>
+<div class="bawah"><button onclick="manual()">Ketik kode manual</button></div>
+<script>
+// ganti dengan URL web app Anda (berakhiran /exec)
+const APP_URL = "https://script.google.com/macros/s/AKfycbw5uTlaYQNK2AmJRB9uHadESDKBPxgAa3IoIUv36NVr0yszAGQ5XoZhIvS5P_aa8lqQmQ/exec";
+let selesai = false;
+function buka(kode) {
+  if (selesai || !kode.trim()) return;
+  selesai = true;
+  if (navigator.vibrate) navigator.vibrate(100);
+  location.href = APP_URL + '?tag=' + encodeURIComponent(kode.trim());
+}
+function manual() { const k = prompt('Kode tag:'); if (k) buka(k); }
+new Html5Qrcode('kamera').start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 200 } }, buka)
+  .catch(() => document.getElementById('info').textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera atau ketik kode.');
+</script></body></html>
