@@ -2,6 +2,7 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scan SIAK-BUSSET</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <style>
 body{margin:0;min-height:100vh;background:#0B1220;color:#fff;font-family:system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;justify-content:space-between}
 #kamera{width:100%;max-width:420px;margin:auto;border-radius:24px;overflow:hidden}
@@ -10,7 +11,7 @@ button{width:100%;max-width:420px;padding:14px;border-radius:99px;border:1px sol
 </style></head><body>
 <p id="info">QR, barcode, atau kode tag</p>
 <div id="kamera"></div>
-<div class="bawah"><button onclick="manual()">Ketik kode manual</button></div>
+<div class="bawah"><button id="tulis" onclick="bacaTulisan()">Baca tulisan tangan</button><br><br><button onclick="manual()">Ketik kode manual</button></div>
 <script>
 // ganti dengan URL web app Anda (berakhiran /exec)
 const APP_URL = 'https://script.google.com/macros/s/AKfycbw5uTlaYQNK2AmJRB9uHadESDKBPxgAa3IoIUv36NVr0yszAGQ5XoZhIvS5P_aa8lqQmQ/exec';
@@ -21,7 +22,26 @@ function buka(kode) {
   if (navigator.vibrate) navigator.vibrate(100);
   location.href = APP_URL + '?tag=' + encodeURIComponent(kode.trim());
 }
+// baca kode U-XXXXX dari gambar kamera
+async function bacaTulisan() {
+  const v = document.querySelector('#kamera video'), tombol = document.getElementById('tulis');
+  if (!v || !v.videoWidth) return manual();
+  const c = document.createElement('canvas'), w = v.videoWidth * 0.8, h = v.videoHeight * 0.4;
+  c.width = w * 2; c.height = h * 2;
+  const g = c.getContext('2d');
+  g.filter = 'grayscale(1) contrast(1.8)';
+  g.drawImage(v, v.videoWidth * 0.1, v.videoHeight * 0.3, w, h, 0, 0, c.width, c.height);
+  tombol.disabled = true; tombol.textContent = 'Membaca...';
+  try {
+    const teks = (await Tesseract.recognize(c, 'eng')).data.text.toUpperCase();
+    const m = teks.match(/U\s*[-_~–—]?\s*([A-Z0-9]{5})/);
+    const k = prompt(m ? 'Periksa kode yang terbaca:' : 'Tidak terbaca. Ketik kodenya:', m ? 'U-' + m[1] : 'U-');
+    if (k) buka(k);
+  } catch (e) { manual(); }
+  tombol.disabled = false; tombol.textContent = 'Baca tulisan tangan';
+}
 function manual() { const k = prompt('Kode tag:'); if (k) buka(k); }
 new Html5Qrcode('kamera').start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 200 } }, buka)
   .catch(() => document.getElementById('info').textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera atau ketik kode.');
 </script></body></html>
+ 
